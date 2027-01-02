@@ -531,7 +531,7 @@ def _cargo_is_published(manifest_path: Path) -> bool:
     from repowise.core.analysis.published_packages import cargo_manifest_publishes
 
     try:
-        data = tomllib.loads(manifest_path.read_text(encoding="utf-8", errors="ignore"))
+        data = tomllib.loads(manifest_path.read_text(encoding="utf-8-sig", errors="ignore"))
         if "package" not in data:
             return True
         return cargo_manifest_publishes(data)

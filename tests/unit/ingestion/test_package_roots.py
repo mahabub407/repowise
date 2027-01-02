@@ -343,6 +343,25 @@ def test_traverser_package_root_cargo_published(tmp_path: Path) -> None:
     assert traverser._is_package_root_dir("crates/corrupt") is False
 
 
+def test_traverser_package_root_cargo_bom(tmp_path: Path) -> None:
+    """A byte order mark at the start of Cargo.toml changes nothing.
+
+    Without it, tomllib refuses the file, so a published crate reads as
+    unpublished and its folder stops counting as a package root.
+    """
+    bom = "\ufeff[package]\nname = \"bom_pub\"\nversion = \"0.1.0\"\n"
+    _write(tmp_path, "crates/plain_pub/Cargo.toml", '[package]\nname = "plain_pub"\nversion = "0.1.0"\n')
+    _write(tmp_path, "crates/bom_pub/Cargo.toml", bom)
+    _write(tmp_path, "crates/bom_unpub/Cargo.toml", "\ufeff[package]\nname = \"bom_unpub\"\npublish = false\n")
+    _write(tmp_path, "crates/bom_corrupt/Cargo.toml", "\ufeffnot valid toml ::: [[\n")
+
+    traverser = FileTraverser(tmp_path)
+    assert traverser._is_package_root_dir("crates/plain_pub") is True
+    assert traverser._is_package_root_dir("crates/bom_pub") is True
+    assert traverser._is_package_root_dir("crates/bom_unpub") is False
+    assert traverser._is_package_root_dir("crates/bom_corrupt") is False
+
+
 def test_traverser_rust_tests_harness_crate_is_test_origin(tmp_path: Path) -> None:
     _write(tmp_path, "tests-build/Cargo.toml", '[package]\nname = "tests-build"\npublish = false\n')
     _write(tmp_path, "tests-build/src/main.rs", "fn main() {}\n")
